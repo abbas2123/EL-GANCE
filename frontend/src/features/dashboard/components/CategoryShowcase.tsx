@@ -1,8 +1,27 @@
+import { useEffect, useState } from "react";
 import Container from "@/componets/ui/Container/Container";
-import { categories } from "../data/dashboardData";
 import { Link } from "react-router-dom";
+import {
+  dashboardService,
+  type DashboardCategory,
+} from "../services/dashboardService";
 
 export default function CategoryShowcase() {
+  const [categories, setCategories] = useState<DashboardCategory[]>([]);
+
+  useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        const { data } = await dashboardService.getOverview();
+        setCategories(data.categories ?? []);
+      } catch (error) {
+        console.error("Failed to load dashboard categories", error);
+      }
+    };
+
+    void loadCategories();
+  }, []);
+
   return (
     <section className="py-16 lg:py-24 bg-background">
       <Container className="max-w-[1750px]">
@@ -17,7 +36,8 @@ export default function CategoryShowcase() {
             </h2>
           </div>
           <p className="text-sm font-light text-secondary/80 max-w-md">
-            Discover tailored luxury outerwear, organic knitwear, and timeless silhouettes crafted for every member of the family.
+            Discover tailored luxury outerwear, organic knitwear, and timeless
+            silhouettes crafted for every member of the family.
           </p>
         </div>
 

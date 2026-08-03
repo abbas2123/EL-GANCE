@@ -1,62 +1,95 @@
+import { useEffect, useState } from "react";
 import Container from "@/componets/ui/Container/Container";
 import { useAuth } from "@/hooks/useAuth";
+import { dashboardService } from "../services/dashboardService";
 
 export default function DashboardHeader() {
   const { user } = useAuth();
   const firstName = user?.name?.split(" ")[0] ?? "Member";
-  const stats = [
+  const [stats, setStats] = useState([
     { label: "ACTIVE ORDERS", value: "01", subtext: "1 in transit" },
     { label: "SAVED ITEMS", value: "08", subtext: "Wishlist updated" },
-    { label: "PRIVATE CIRCLE TIER", value: "VIP", subtext: "Early Access Active" },
-    { label: "ATELIER CREDITS", value: "$450", subtext: "Redeemable on checkout" },
-  ];
+    {
+      label: "PRIVATE CIRCLE TIER",
+      value: "VIP",
+      subtext: "Early Access Active",
+    },
+    {
+      label: "ATELIER CREDITS",
+      value: "$450",
+      subtext: "Redeemable on checkout",
+    },
+  ]);
+
+  useEffect(() => {
+    const loadSummary = async () => {
+      try {
+        const { data } = await dashboardService.getOverview();
+        const productCount = data.products?.length ?? 0;
+        setStats([
+          {
+            label: "CURATED PIECES",
+            value: String(productCount),
+            subtext: "Live from the atelier",
+          },
+          { label: "SAVED ITEMS", value: "08", subtext: "Wishlist updated" },
+          {
+            label: "PRIVATE CIRCLE TIER",
+            value: "VIP",
+            subtext: "Early Access Active",
+          },
+          {
+            label: "ATELIER CREDITS",
+            value: "$450",
+            subtext: "Redeemable on checkout",
+          },
+        ]);
+      } catch (error) {
+        console.error("Failed to load dashboard summary", error);
+      }
+    };
+
+    void loadSummary();
+  }, []);
 
   return (
     <section className="bg-surface-variant/30 border-b border-outline-variant py-10 lg:py-14">
       <Container className="max-w-[1750px]">
         {/* Top Header Row */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-outline-variant/60">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 ">
           <div>
             <div className="flex items-center gap-3 mb-2">
               <span className="text-[10px] uppercase font-mono tracking-[0.25em] bg-black text-white px-3 py-1 rounded-full font-medium">
                 MEMBER DASHBOARD
               </span>
-              <span className="text-xs text-secondary/70 font-light">• Welcome back</span>
+              <span className="text-xs text-secondary/70 font-light">
+                • Welcome back
+              </span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-heading font-medium text-primary tracking-tight">
-              Bonjour, {firstName}.
+              Welcome, {firstName}.
             </h1>
             <p className="text-sm font-light text-secondary/80 mt-2 max-w-xl leading-relaxed">
-              Explore your personal atelier, curated seasonal drops for Women, Men & Kids, and manage your private orders.
+              Explore your personal atelier, curated seasonal drops for Women,
+              Men & Kids, and manage your private orders.
             </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button className="bg-white border border-outline-variant/80 text-primary text-xs uppercase tracking-[0.18em] font-semibold px-5 py-3 rounded-md hover:bg-surface-variant/60 transition-colors shadow-sm">
-              MY ACCOUNT
-            </button>
-            <button className="bg-black text-white text-xs uppercase tracking-[0.18em] font-semibold px-5 py-3 rounded-md hover:bg-black/90 transition-colors shadow-md">
-              VIEW WISHLIST (8)
-            </button>
           </div>
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 pt-8">
-          {stats.map((item, index) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {stats.map((stat) => (
             <div
-              key={index}
-              className="bg-white border border-outline-variant/70 rounded-xl p-5 sm:p-6 shadow-sm hover:shadow-md transition-shadow"
+              key={stat.label}
+              className="rounded-2xl border border-outline-variant/70 bg-white/80 p-5 shadow-sm"
             >
-              <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-secondary/70 block mb-2">
-                {item.label}
-              </span>
-              <div className="text-2xl sm:text-3xl font-heading font-medium text-primary mb-1">
-                {item.value}
-              </div>
-              <span className="text-xs font-light text-secondary/70">
-                {item.subtext}
-              </span>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-secondary/70">
+                {stat.label}
+              </p>
+              <p className="mt-3 text-2xl font-heading font-semibold text-primary">
+                {stat.value}
+              </p>
+              <p className="mt-1 text-sm text-secondary/70">{stat.subtext}</p>
             </div>
           ))}
         </div>

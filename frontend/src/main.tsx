@@ -5,9 +5,11 @@ import App from "./App.tsx";
 import "@fontsource/inter";
 import "@fontsource/playfair-display";
 import { BrowserRouter } from "react-router-dom";
+import { Toaster } from "react-hot-toast";
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
+      <Toaster position="top-center" />
       <App />
     </BrowserRouter>
   </StrictMode>,

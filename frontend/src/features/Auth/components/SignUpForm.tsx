@@ -1,8 +1,14 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import signupPortrait from "@/assets/Auth/signup_portrait.png";
+import toast from "react-hot-toast";
+import { authService } from "@/features/Auth/services/authService";
 
 export default function SignUpForm() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.from?.pathname || "/shop";
+
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -13,43 +19,41 @@ export default function SignUpForm() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isOtpSent, setIsOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
-  const [verificationSuccess, setVerificationSuccess] = useState(false);
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
     if (!agreeTerms) {
-      setErrorMessage("Please agree to the Terms of Service and Privacy Policy.");
+      setErrorMessage(
+        "Please agree to the Terms of Service and Privacy Policy.",
+      );
       return;
     }
 
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:3000/api/auth/signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: fullName,
-          email,
-          password,
-        }),
+      const { data } = await authService.signup({
+        name: fullName,
+        email,
+        password,
       });
 
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        setErrorMessage(data.message || "Signup failed. Please check your inputs.");
+      if (!data.success) {
+        setErrorMessage(
+          data.message || "Signup failed. Please check your inputs.",
+        );
         return;
       }
 
       setIsOtpSent(true);
     } catch (err) {
       console.error("Signup error:", err);
-      setErrorMessage("Could not connect to backend server. Make sure backend is running on port 3000.");
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Could not connect to backend server. Make sure backend is running on port 3000.",
+      );
     } finally {
       setLoading(false);
     }
@@ -67,34 +71,30 @@ export default function SignUpForm() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:3000/api/auth/verify-otp", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email,
-          otp: otpCode.trim(),
-        }),
+      const { data } = await authService.verifyOtp({
+        email,
+        otp: otpCode.trim(),
       });
 
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
+      if (!data.success) {
         setErrorMessage(data.message || "OTP verification failed.");
         return;
       }
 
-      // Store JWT Access Token
       if (data.tokens?.accessToken) {
         localStorage.setItem("accessToken", data.tokens.accessToken);
-        localStorage.setItem("refreshToken", data.tokens.refreshToken);
+        localStorage.setItem("refreshToken", data.tokens.refreshToken ?? "");
       }
 
-      setVerificationSuccess(true);
+      toast.success("Authentication successful");
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       console.error("OTP verification error:", err);
-      setErrorMessage("Could not verify OTP code. Please try again.");
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Could not verify OTP code. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -129,25 +129,7 @@ export default function SignUpForm() {
       {/* Right Column: Sign Up Form Container */}
       <div className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center max-w-lg mx-auto lg:max-w-none lg:mx-0 w-full px-2 sm:px-4">
         <div className="max-w-md w-full mx-auto lg:mx-0">
-
-          {/* Verification Success State */}
-          {verificationSuccess ? (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-8 text-center space-y-4 shadow-sm">
-              <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-xl font-bold">
-                ✓
-              </div>
-              <h2 className="text-2xl font-heading font-medium text-emerald-950">Welcome to ELÉGANCE</h2>
-              <p className="text-sm text-emerald-800 font-light leading-relaxed">
-                Your email has been verified and your account is active. You are now authenticated with JWT.
-              </p>
-              <Link
-                to="/"
-                className="inline-block w-full bg-black text-white text-xs uppercase tracking-[0.2em] font-semibold py-3.5 rounded-md hover:bg-black/90 transition-colors shadow-md mt-2"
-              >
-                EXPLORE COLLECTIONS
-              </Link>
-            </div>
-          ) : isOtpSent ? (
+          {isOtpSent ? (
             /* OTP Step State */
             <div className="space-y-6">
               <div>
@@ -214,7 +196,8 @@ export default function SignUpForm() {
                 Join Us.
               </h1>
               <p className="text-sm sm:text-base font-light text-secondary/80 mt-3 mb-8 leading-relaxed">
-                Create an account to access exclusive collections and early editorial releases.
+                Create an account to access exclusive collections and early
+                editorial releases.
               </p>
 
               {errorMessage && (
@@ -279,13 +262,22 @@ export default function SignUpForm() {
                     disabled={loading}
                     className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-0 cursor-pointer accent-primary"
                   />
-                  <label htmlFor="agreeTerms" className="text-xs font-light text-secondary/80 cursor-pointer select-none">
+                  <label
+                    htmlFor="agreeTerms"
+                    className="text-xs font-light text-secondary/80 cursor-pointer select-none"
+                  >
                     I agree to the{" "}
-                    <Link to="/terms" className="underline text-primary hover:opacity-75 transition-opacity font-normal">
+                    <Link
+                      to="/terms"
+                      className="underline text-primary hover:opacity-75 transition-opacity font-normal"
+                    >
                       Terms of Service
                     </Link>{" "}
                     and{" "}
-                    <Link to="/privacy" className="underline text-primary hover:opacity-75 transition-opacity font-normal">
+                    <Link
+                      to="/privacy"
+                      className="underline text-primary hover:opacity-75 transition-opacity font-normal"
+                    >
                       Privacy Policy
                     </Link>
                     .
@@ -347,7 +339,10 @@ export default function SignUpForm() {
                   type="button"
                   className="flex items-center justify-center gap-2 bg-white border border-outline-variant/80 py-3.5 px-4 rounded-md hover:bg-surface-variant/40 transition-colors text-xs font-medium tracking-wider text-primary shadow-sm"
                 >
-                  <svg className="w-4 h-4 fill-current text-primary" viewBox="0 0 24 24">
+                  <svg
+                    className="w-4 h-4 fill-current text-primary"
+                    viewBox="0 0 24 24"
+                  >
                     <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.66-.8 1.11-1.92.99-3.04-.96.04-2.13.64-2.82 1.44-.61.71-1.15 1.86-1.01 2.96 1.08.08 2.18-.55 2.84-1.36z" />
                   </svg>
                   <span>APPLE</span>
@@ -356,7 +351,10 @@ export default function SignUpForm() {
 
               <div className="mt-8 text-center text-xs font-light text-secondary/80">
                 Already a member?{" "}
-                <Link to="/login" className="font-semibold text-primary hover:underline ml-1">
+                <Link
+                  to="/login"
+                  className="font-semibold text-primary hover:underline ml-1"
+                >
                   Sign in
                 </Link>
               </div>

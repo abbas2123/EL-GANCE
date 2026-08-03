@@ -2,8 +2,8 @@ import Container from "../ui/Container/Container";
 import Button from "../ui/Button/Button";
 import { Link } from "react-router-dom";
 const navLinks = [
-  { label: "Shop", href: "/login" },
-  { label: "Collections", href: "/login" },
+  { label: "Shop", href: "/shop" },
+  { label: "Collections", href: "/collections" },
   { label: "About", href: "/about" },
   { label: "Journey", href: "/journey" },
 ];
